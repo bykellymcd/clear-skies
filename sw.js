@@ -1,8 +1,5 @@
-const C='clear-skies-v1',FILES=['./','index.html','taxi.mp4','takeoff.mp4','landing.mp4'];
-self.addEventListener('install',e=>e.waitUntil(caches.open(C).then(c=>c.addAll(FILES)).then(()=>self.skipWaiting())));
-self.addEventListener('activate',e=>e.waitUntil(clients.claim()));
-self.addEventListener('fetch',e=>e.respondWith((async()=>{const url=new URL(e.request.url);if(url.origin!==location.origin)return fetch(e.request);
-const hit=await caches.match(url.pathname.endsWith('/')?'index.html':e.request,{ignoreSearch:true});const range=e.request.headers.get('range');
-if(!range){try{return await fetch(e.request)}catch(err){return hit||Response.error()}}
-if(!hit)return fetch(e.request);const buf=await hit.arrayBuffer(),m=/bytes=(\d+)-(\d*)/.exec(range),a=+m[1],b=m[2]?+m[2]:buf.byteLength-1;
-return new Response(buf.slice(a,b+1),{status:206,headers:{'Content-Type':'video/mp4','Content-Range':`bytes ${a}-${b}/${buf.byteLength}`,'Content-Length':String(b-a+1)}})})()));
+const C='clear-skies-v2',FILES=['./','index.html','taxi.mp4','takeoff.mp4','landing.mp4'];
+self.addEventListener('install',e=>e.waitUntil(caches.open(C).then(c=>c.addAll(FILES.map(f=>new Request(f,{cache:'reload'})))).then(()=>self.skipWaiting())));
+self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(n=>n!==C).map(n=>caches.delete(n)))).then(()=>clients.claim())));
+self.addEventListener('fetch',e=>{const u=new URL(e.request.url);if(u.origin!==location.origin||e.request.method!=='GET'||e.request.headers.has('range'))return;
+e.respondWith(fetch(e.request).catch(()=>caches.match(u.pathname.endsWith('/')?'index.html':e.request,{ignoreSearch:true})))});
